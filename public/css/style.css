@@ -1,0 +1,171 @@
+/*
+  ==============================================
+  🌟 UI/UX: ملف الأنماط المخصص للموقع التجاري
+  ==============================================
+*/
+
+/* 🌟 الألوان الأساسية */
+:root {
+    --primary-color: #0077b6;   /* أزرق موثوق (مثل Booking.com) */
+    --secondary-color: #00b4d8; /* أزرق فاتح / سماوي (Teal) */
+    --accent-color: #ff9f1c;    /* لون لهجة لتسليط الضوء على السعر/الإجراءات */
+    --neutral-bg: #f8f9fa;      /* خلفية فاتحة */
+    --border-radius-base: 10px; /* زوايا دائرية موحدة */
+    --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.08); /* ظلال ناعمة */
+}
+
+/* 🌟 تطبيق الخط على الجسم بالكامل */
+body {
+    font-family: 'Poppins', sans-serif;
+    color: #333;
+}
+
+/* 🌟 Navbar: لضمان التناسق المرئي */
+.navbar-brand {
+    font-size: 1.5rem;
+}
+.navbar-nav .nav-link {
+    font-weight: 500;
+}
+.navbar-nav .nav-link.active {
+    border-bottom: 2px solid var(--secondary-color);
+}
+
+/* 🌟 منطقة البحث العائمة (UX/UI Conversion Focus) */
+.search-bar-container {
+    margin-top: -150px; /* سحب البطاقة للأعلى فوق الهيدر */
+    position: relative;
+    z-index: 10;
+}
+.search-card {
+    background-color: white;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); /* ظل أكثر وضوحاً */
+    border-radius: 18px !important; 
+}
+.nav-tabs .nav-link {
+    color: #6c757d;
+    font-weight: 600;
+    border: none;
+    border-radius: 10px 10px 0 0;
+}
+.nav-tabs .nav-link.active {
+    color: var(--primary-color);
+    background-color: var(--neutral-bg);
+    border-bottom: 3px solid var(--primary-color) !important;
+}
+
+/* 🌟 تخصيص حقول الإدخال والأزرار */
+.form-control.rounded-pill,
+.btn.rounded-pill {
+    border-radius: 50rem !important;
+}
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    transition: background-color 0.2s, transform 0.2s;
+}
+.btn-primary:hover {
+    background-color: #005f93;
+    border-color: #005f93;
+    transform: translateY(-1px);
+}
+
+
+/*
+  ==============================================
+  🌟 UI/UX: تصميم بطاقات النتائج (الرحلات والفنادق)
+  ==============================================
+*/
+
+/* 🌟 تصميم البطاقة الأساسي */
+.card {
+    border: none;
+    border-radius: var(--border-radius-base);
+    box-shadow: var(--shadow-soft);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+}
+
+/* 🌟 تصميم بطاقة الرحلات */
+.flight-card-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.flight-details {
+    flex-grow: 1;
+}
+.flight-price-box {
+    /* 🌟 UI/UX: تسليط الضوء على السعر */
+    flex-shrink: 0;
+    text-align: center;
+    padding-right: 15px; 
+    border-right: 1px solid #eee;
+    margin-right: 15px;
+}
+.flight-price-box .display-6 {
+    color: var(--primary-color);
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+.flight-price-box .btn {
+    font-weight: 600;
+    padding: 8px 20px;
+}
+.flight-info-group {
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+}
+.flight-info-group i {
+    color: var(--secondary-color);
+    width: 20px;
+}
+
+
+/* 🌟 تصميم بطاقة الفنادق */
+.hotel-card-body .hotel-price {
+    color: var(--accent-color);
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+.hotel-card-body .hotel-location {
+    color: #6c757d;
+    font-size: 0.9rem;
+    font-weight: 400;
+}
+.hotel-card-body .btn-success {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+}
+.hotel-card-body .btn-success:hover {
+    background-color: #d17800;
+    border-color: #d17800;
+}
+
+/* 🌟 UX: تحسينات الاستجابة (Mobile Adjustments) */
+@media (max-width: 992px) {
+    .search-bar-container {
+        margin-top: 0;
+        padding-top: 15px;
+    }
+    .search-card {
+        border-radius: 0;
+    }
+    .flight-card-body {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .flight-price-box {
+        border-right: none;
+        border-top: 1px solid #eee;
+        margin-top: 15px;
+        padding-top: 15px;
+        width: 100%;
+    }
+    .flight-price-box .display-6 {
+        font-size: 1.8rem;
+    }
+}
