@@ -39,7 +39,7 @@ function setupDatabase(db) {
             airline TEXT NOT NULL,
             destination TEXT NOT NULL,
             price REAL NOT NULL, 
-            departure_time TEXT,  
+            departure_time TEXT,  
             departure_date TEXT
         )`);
 
@@ -180,50 +180,36 @@ app.post('/api/auth/login', (req, res) => {
     });
 });
 
+// 8. مسار حجز الرحلات (POST Request) - 🚨 المسار المفقود!
+app.post('/api/book-flight', (req, res) => {
+    const { flight_id, username } = req.body; 
 
-// 8. مسار حجز الرحلات (POST Request)
-// ✅ المسار المصحح في server.js - يتوافق مع app.js
-// ...
-// مسار API لجلب جميع حجوزات مستخدم معين بتفاصيل الرحلة كاملة
-app.get('/api/bookings/:username', (req, res) => {
-    const username = req.params.username; // ✅ هنا يستخدم params
-    // استخدام JOIN لربط الحجوزات بتفاصيل الرحلات، وتصحيح ORDER BY
-    const sql = `
-        SELECT 
-        B.id AS bookingId, 
-            B.booking_date, 
-            F.id AS flightId, 
-            F.airline, 
-    F.destination, 
-            F.price,
-             F.departure_time,
-             F.departure_date
-        FROM Bookings B
-        JOIN Flights F ON B.flight_id = F.id
-        WHERE B.username = ?
-        ORDER BY B.id DESC 
-    `;
-    db.all(sql, [username], (err, rows) => {
+    if (!flight_id || !username) {
+        return res.status(400).json({ success: false, message: 'Missing flight_id or username' });
+    }
+
+    const sql = `INSERT INTO Bookings (flight_id, username, booking_date) VALUES (?, ?, DATE('now'))`;
+    
+    db.run(sql, [flight_id, username], function(err) {
         if (err) {
-            console.error(err.message);
-            return res.status(500).json({ "error": "Failed to retrieve bookings." });
+            console.error("Database INSERT error:", err.message);
+            // 💡 قد يكون الخطأ هو عدم وجود flight_id أو عدم وجود المستخدم، نعيد خطأ خادم عام.
+            return res.status(500).json({ success: false, message: 'Database error during booking. (Check flight ID or User)' });
         }
-        res.json({
-            "message": "success",
-            "data": rows
-        });
+        
+        res.json({ success: true, booking_id: this.lastID, message: 'Booking confirmed successfully' });
     });
 });
 
 // مسار API لجلب جميع حجوزات مستخدم معين بتفاصيل الرحلة كاملة
 app.get('/api/bookings/:username', (req, res) => {
-    const username = req.params.username;
+    const username = req.params.username; 
     // استخدام JOIN لربط الحجوزات بتفاصيل الرحلات، وتصحيح ORDER BY
     const sql = `
         SELECT 
-            B.id AS bookingId, 
+            B.id AS booking_id, 
             B.booking_date, 
-            F.id AS flightId, 
+            F.id AS flight_id, 
             F.airline, 
             F.destination, 
             F.price,
@@ -252,13 +238,16 @@ app.delete('/api/bookings/:id', (req, res) => {
     const bookingId = req.params.id;
     const sql = `DELETE FROM Bookings WHERE id = ?`;
 
-    db.run(sql, bookingId, function (err) {
+    // 💡 التعديل هنا: يجب تمرير المتغير كعنصر داخل مصفوفة
+    db.run(sql, [bookingId], function (err) { 
         if (err) {
             console.error(err.message);
-            return res.status(500).json({ "error": "Failed to cancel booking." });
+            // 🚨 زيادة مستوى التتبع للأخطاء
+            return res.status(500).json({ "error": "Failed to cancel booking (Server Error)." }); 
         }
         if (this.changes === 0) {
-            return res.status(404).json({ "error": "Booking not found." });
+            // 🚨 هذا هو سبب رسالة "Booking not found" التي ظهرت لك
+            return res.status(404).json({ "error": "Booking not found." }); 
         }
         res.json({
             "message": "Booking successfully cancelled",

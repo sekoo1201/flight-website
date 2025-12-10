@@ -241,7 +241,7 @@ async function handleLogin(e) {
 
         if (response.ok) {
             // ✅ UX: تخزين اسم المستخدم والتوجيه
-            localStorage.setItem('username', result.user.username);
+            localStorage.setItem('currentUsername', result.user.username);
 
             displayAuthMessage("✅ تم تسجيل الدخول بنجاح! جاري التوجيه...", 'success');
 
@@ -302,7 +302,7 @@ async function handleSignup(e) {
 
 /** 💡 وظيفة التحقق من حالة المستخدم وتحديث شريط التنقل */
 function checkUserStatus() {
-    const username = localStorage.getItem('username');
+    const username = localStorage.getItem('currentUsername');
     const welcomeText = document.getElementById('welcome-user');
     const loginBtn = document.getElementById('nav-login-btn');
     const logoutBtn = document.getElementById('nav-logout-btn');
@@ -322,7 +322,8 @@ function checkUserStatus() {
 
     if (logoutBtn) {
         logoutBtn.addEventListener('click', () => {
-            localStorage.removeItem('username');
+            // ✅ تصحيح: يجب حذف المفتاح الصحيح 'currentUsername'
+            localStorage.removeItem('currentUsername'); 
             alert('تم تسجيل الخروج بنجاح!');
             window.location.reload();
         });
@@ -394,74 +395,116 @@ async function loadFlightDetails() {
     }
 }
 
+
 /** 💡 وظيفة التعامل مع نموذج تأكيد الحجز (مكتملة لإرسال الطلب) */
 async function handleBooking() {
-    const bookingForm = document.getElementById('booking-form');
-    const bookingMessage = document.getElementById('booking-message'); // افترض وجود عنصر لعرض رسائل الحجز
-    if (!bookingForm) return;
+    const form = document.getElementById('booking-form');
+    if (!form) return;
 
-    const username = localStorage.getItem('username');
-
-    if (!username) {
-        const btn = document.getElementById('confirm-booking-btn');
-        if (btn) {
-            btn.textContent = 'يجب تسجيل الدخول للحجز';
-            btn.classList.remove('btn-success');
-            btn.classList.add('btn-secondary');
-            btn.disabled = true;
-        }
-        return;
-    }
-
-    bookingForm.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        
+        const bookingMessage = document.getElementById('booking-message');
+        const confirmBtn = document.getElementById('confirm-booking-btn');
+        
+        // 1. استخراج البيانات
+        const flightId = document.getElementById('booking-flight-id').value;
+        const username = localStorage.getItem('currentUsername');
+        
+        // 🚨 أضف هذا التتبع للتحقق من البيانات قبل الإرسال
+        console.log('Attempting to book flight...');
+        console.log('Flight ID:', flightId);
+        console.log('Username:', username);
+        
+        if (!flightId || !username) {
+            displayMessage(bookingMessage, 'alert-danger', 'يجب تسجيل الدخول وتحديد الرحلة أولاً.');
+            confirmBtn.disabled = false;
+            return;
+        }
 
-        const flight_id = document.getElementById('booking-flight-id').value;
-        const booking_date = new Date().toISOString().split('T')[0]; // تاريخ اليوم
+        confirmBtn.disabled = true;
+        displayMessage(bookingMessage, 'd-none', '');
 
         try {
-            const response = await fetch(`${BASE_URL}/api/bookings`, {
+            const response = await fetch(`${BASE_URL}/api/book-flight`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ flight_id, username, booking_date })
+                body: JSON.stringify({ flight_id: flightId, username: username })
             });
-            const result = await response.json();
 
+            const result = await response.json();
+            
             if (response.ok) {
-                displayMessage(bookingMessage, "✅ تم تأكيد حجزك بنجاح! جاري التوجيه لحجوزاتي...", 'success');
+                // النجاح
+                
+                // 1. عرض رسالة النجاح
+                displayMessage(bookingMessage, 'تم تأكيد حجزك بنجاح!', 'success');
+                
+                // 2. إعادة التوجيه إلى صفحة الحجوزات بعد 1.5 ثانية (لتفادي اختفاء الرسالة سريعاً)
                 setTimeout(() => {
-                    window.location.href = 'my_bookings.html';
-                }, 1500);
+                    window.location.href = 'my_bookings.html'; 
+                }, 1500); 
+
             } else {
-                displayMessage(bookingMessage, `❌ فشل تأكيد الحجز: ${result.error || 'يرجى التأكد من بيانات الرحلة.'}`, 'danger');
+                // فشل من الخادم (مثلاً 400 أو 500)
+                const errorMessage = result.message || result.error || 'فشل الحجز. تحقق من البيانات.';
+                displayMessage(bookingMessage, 'alert-danger', `فشل الحجز: ${errorMessage}`);
             }
+
         } catch (error) {
-            displayMessage(bookingMessage, "🚨 خطأ في الاتصال بالخادم. يرجى المحاولة لاحقاً.", 'danger');
+            // فشل الاتصال بالخادم
+            console.error('Connection error during booking:', error);
+            displayMessage(bookingMessage, 'alert-danger', '🚨 خطأ في الاتصال بالخادم. يرجى المحاولة لاحقاً.');
+        } finally {
+            confirmBtn.disabled = false;
         }
     });
 }
 
+/** 💡 وظيفة التعامل مع إلغاء الحجز (DELETE Request) - تم إضافتها حديثاً */
+async function handleCancelBooking(bookingId, username) {
+    if (!confirm(`هل أنت متأكد من إلغاء الحجز رقم ${bookingId}؟`)) {
+        return;
+    }
 
-/** 💡 وظيفة جلب وعرض حجوزات المستخدم (مكتملة لجلب البيانات وعرضها) */
-// وظيفة جلب وعرض حجوزات المستخدم (مكتملة لجلب البيانات وعرضها)
+    try {
+        const response = await fetch(`${BASE_URL}/api/bookings/${bookingId}`, {
+            method: 'DELETE'
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert(result.message || `تم إلغاء الحجز رقم ${bookingId} بنجاح!`);
+            // إعادة تحميل الحجوزات لتحديث القائمة
+            loadMyBookings(); 
+        } else {
+            alert(`فشل إلغاء الحجز: ${result.error || 'خطأ غير معروف في الخادم.'}`);
+        }
+    } catch (error) {
+        console.error('Cancellation error:', error);
+        alert('🚨 خطأ في الاتصال بالخادم عند محاولة الإلغاء.');
+    }
+}
+
+
+/** 💡 وظيفة جلب وعرض حجوزات المستخدم (مكتملة لجلب البيانات وعرضها) - تم تصحيح التكرار فيها */
 async function loadMyBookings() {
     const bookingsContainer = document.getElementById('bookings-container');
     const messageElement = document.getElementById('bookings-message');
 
     if (!bookingsContainer || !messageElement) return;
 
-    const username = localStorage.getItem('username');
+    const username = localStorage.getItem('currentUsername');
     if (!username) {
         window.location.href = 'login.html';
         return;
     }
 
-    // ...
     try {
         // ✅ استخدام المسار الصحيح: /api/bookings/username
         const response = await fetch(`${BASE_URL}/api/bookings/${username}`);
         const result = await response.json();
-        // ...
 
         if (response.ok && result.data) {
             bookingsContainer.innerHTML = '';
@@ -473,16 +516,30 @@ async function loadMyBookings() {
                 result.data.forEach(booking => {
                     const bookingCard = document.createElement('div');
                     bookingCard.className = 'card mb-3 shadow-sm';
+                    
+                    // ✅ تم التأكد من مفاتيح البيانات وإضافة زر الإلغاء
                     bookingCard.innerHTML = `
                         <div class="card-body">
-                            <h5 class="card-title text-primary">${booking.airline} إلى ${booking.destination}</h5>
+                            <h5 class="card-title text-primary">
+                                رحلة ${booking.airline} إلى ${booking.destination}
+                            </h5>
+                            <p><strong>رقم الحجز:</strong> ${booking.booking_id}</p>
                             <p><strong>تاريخ الحجز:</strong> ${booking.booking_date}</p>
+                            <p><strong>المغادرة:</strong> ${booking.departure_date} الساعة ${booking.departure_time}</p>
                             <p><strong>السعر:</strong> ${booking.price.toLocaleString()} ج.م</p>
+                            
+                            <button class="btn btn-sm btn-danger cancel-booking-btn mt-2" data-booking-id="${booking.booking_id}">
+                                إلغاء الحجز
+                            </button>
                         </div>
                     `;
                     bookingsContainer.appendChild(bookingCard);
+
+                    // 🚨 ربط زر الإلغاء بدالة جديدة
+                    const cancelBtn = bookingCard.querySelector('.cancel-booking-btn');
+                    cancelBtn.addEventListener('click', () => handleCancelBooking(booking.booking_id, username));
                 });
-            } else {
+            } else { // 🌟 هذا هو الجزء الخاص بعدم وجود حجوزات
                 displayMessage(messageElement, "ليس لديك أي حجوزات حالياً.", 'warning');
             }
 
